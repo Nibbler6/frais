@@ -1,6 +1,6 @@
 // Garde l'app sur l'iPhone pour qu'elle s'ouvre sans réseau.
 // La version et la liste sont mises à jour par : npm run version
-const VERSION = '35ec05c';
+const VERSION = '05ce538';
 const FICHIERS = [
   './',
   'icons/icone-180.png',
@@ -19,6 +19,7 @@ const FICHIERS = [
   'src/metier/frais.js',
   'src/metier/note.js',
   'src/metier/trajets.js',
+  'src/services/google.js',
   'src/stockage/bdd.js',
   'src/stockage/sauvegarde.js',
   'src/ui/accueil.js',
@@ -28,6 +29,7 @@ const FICHIERS = [
   'src/ui/liste.js',
   'src/ui/notes.js',
   'src/ui/photos.js',
+  'src/ui/recherche.js',
   'src/ui/reglages.js',
   'src/ui/saisie.js',
   'src/ui/semaine.js',

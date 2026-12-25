@@ -12,7 +12,8 @@ export function creerSauvegarde(donnees, date = new Date().toISOString()) {
     fichiers[fichier] = [new Uint8Array(octets), { level: 0 }]; // déjà compressées
     return { ...reste, fichier, taille: octets.byteLength };
   });
-  const reglages = donnees.reglages.map((r) => {
+  // La clé Google n'est jamais copiée hors de l'iPhone.
+  const reglages = donnees.reglages.filter((r) => r.cle !== 'cleGoogle').map((r) => {
     if (r.cle !== 'modele') return r;
     fichiers['modele.xlsx'] = [new Uint8Array(r.valeur), { level: 0 }];
     return { cle: 'modele', fichier: 'modele.xlsx', taille: r.valeur.byteLength };

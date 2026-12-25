@@ -35,6 +35,16 @@ export async function enregistrer(ajouts, suppressions = [], { compte = true } =
 }
 export const regler = (cle, valeur, options) => enregistrer([['reglages', { cle, valeur }]], [], options);
 
+// Ajoute un lieu, ou met à jour celui qui a le même identifiant, la même adresse ou le même nom.
+export async function garderLieu({ id, nom, abrege = '', placeId }) {
+  const ancien = etat.lieux.find((l) => l.id === id) ?? (placeId ? etat.lieux.find((l) => l.placeId === placeId) : undefined) ??
+    etat.lieux.find((l) => l.nom.toLowerCase() === nom.toLowerCase() && (!placeId || !l.placeId));
+  const l = ancien ? { ...ancien } : { id: crypto.randomUUID(), nom, abrege };
+  if (placeId) l.placeId = placeId;
+  await regler('lieux', ancien ? etat.lieux.map((x) => (x.id === l.id ? l : x)) : [...etat.lieux, l]);
+  return l;
+}
+
 export const noteDe = (semaine) => etat.notes.find((n) => n.id === semaine);
 export const categorieDe = (f) => etat.categories.find((c) => c.id === f.categorieId);
 export const aCompleter = (f) => !noteDe(f.semaine)?.transmiseLe && (manques(f, etat.categories).length > 0 || !justificatifOk(f));
