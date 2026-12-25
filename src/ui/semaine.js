@@ -30,7 +30,6 @@ function jour(date, rafraichir) {
   const j = etat.journees.find((x) => x.date === date);
   const frais = etat.frais.filter((f) => f.date === date).sort((a, b) => a.creeLe - b.creeLe);
   const passe = date <= D.aujourdhui();
-  if (D.jourSemaine(date) > 4 && !j && !frais.length) return null;
   const kmManquants = j ? !j.sansDeplacement && !j.km : frais.length > 0;
   const alerte = kmManquants || frais.some(aCompleter);
   return h('li', { class: `jour${alerte ? ' alerte' : ''}${date === D.aujourdhui() ? ' auj' : ''}${passe ? '' : ' futur'}` },

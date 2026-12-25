@@ -36,7 +36,7 @@ export const nomMois = intl({ month: 'long' });
 export const moisAnnee = intl({ month: 'long', year: 'numeric' });
 const jourMois = intl({ day: 'numeric', month: 'long' });
 export const periode = (s) => {
-  const [debut, fin] = [lundiDe(s), ajouterJours(lundiDe(s), 4)];
+  const [debut, fin] = [lundiDe(s), ajouterJours(lundiDe(s), 6)];
   return `${debut.slice(5, 7) === fin.slice(5, 7) ? Number(debut.slice(8)) : jourMois(debut)} au ${jourMois(fin)}`;
 };
 export const libelleSemaine = (s) => `Semaine ${decouperSemaine(s).numero}`;
