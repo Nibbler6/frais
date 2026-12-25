@@ -57,7 +57,9 @@ export async function ouvrirTrajet({ date, apres }) {
     return calcul;
   }
 
+  let ajoute = -1; // l'étape qui vient d'être ajoutée, à animer une fois
   const changer = (etapes) => {
+    ajoute = etapes.length > j.etapes.length ? etapes.length - 1 : -1;
     j.etapes = etapes;
     numero += 1; calcul = null;
     if (source === 'main') message = 'Le trajet a changé : vérifie les kilomètres.';
@@ -92,7 +94,7 @@ export async function ouvrirTrajet({ date, apres }) {
     remplir(zone, 
       h('div', { class: 'carte rangs' }, h('label', { class: 'rang' }, h('span', {}, 'Jour'), h('span', { class: 'date' }, h('b', {}, dateJour(date)),
         h('input', { type: 'date', value: date, 'aria-label': 'Jour', onchange: (e) => { if (estDate(e.target.value) && e.target.value !== date) { fermer(); ouvrirTrajet({ date: e.target.value, apres }); } } })))),
-      j.etapes.length ? h('ol', { class: 'etapes' }, j.etapes.map((id, i) => h('li', {}, h('span', {}, nom(lieu(id))),
+      j.etapes.length ? h('ol', { class: 'etapes' }, j.etapes.map((id, i) => h('li', { class: i === ajoute ? 'neuf' : '' }, h('span', {}, nom(lieu(id))),
         h('button', { 'aria-label': `Retirer ${nom(lieu(id))}`, onclick: () => changer(j.etapes.filter((_, k) => k !== i)) }, icone('croix'))))) :
         h('p', { class: 'vide' }, etat.lieux.length ? 'Touche tes lieux dans l’ordre de ta tournée, ou cherches-en un nouveau.' : 'Cherche ton point de départ, par exemple ton domicile.'),
       h('div', { class: 'puces' }, [...etat.lieux].sort((a, b) => usage(b) - usage(a)).map((l) =>
@@ -111,6 +113,7 @@ export async function ouvrirTrajet({ date, apres }) {
           if (!await demander('Effacer ce trajet ?', '', [{ nom: 'Effacer', valeur: true, danger: true }])) return;
           await enregistrer([], [['journees', date]]); fermer(); apres?.();
         } }, 'Effacer le trajet')));
+    ajoute = -1;
     dessinerAide();
   }
 

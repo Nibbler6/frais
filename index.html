@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Frais</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self' https://data.geopf.fr https://recherche-entreprises.api.gouv.fr; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self' https://data.geopf.fr https://recherche-entreprises.api.gouv.fr; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no,date=no,address=no">
@@ -12,8 +12,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Frais">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#edf1d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a201a" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icone-180.png">
 <link rel="icon" href="icons/icone-192.png">
@@ -22,6 +22,7 @@
 <body>
 <svg class="cache" aria-hidden="true">
 <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="reglages" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol><symbol id="calendrier" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol><symbol id="corbeille" viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5"/></symbol>
 <symbol id="chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="gauche" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="bas" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="haut" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
 <symbol id="coche" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="effacer" viewBox="0 0 24 24"><path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/></symbol>
 <symbol id="photo" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/></symbol><symbol id="alerte" viewBox="0 0 24 24"><path d="M12 4L21.500 20h-19z"/><path d="M12 10v4.500M12 17.200v.1"/></symbol>
@@ -37,8 +38,8 @@
 <symbol id="telephone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/></symbol><symbol id="autre" viewBox="0 0 24 24"><path d="M5 12v.1M12 12v.1M19 12v.1" stroke-width="3.500"/></symbol>
 </svg>
 <main id="ecran"><p class="vide">Ouverture…</p></main>
-<div id="dock"><button id="ajouter" class="btn"><svg class="i" aria-hidden="true"><use href="#plus"/></svg>Ajouter un frais</button>
-<nav aria-label="Rubriques"><button data-vue="accueil"><svg class="i" aria-hidden="true"><use href="#maison"/></svg>Accueil</button><button data-vue="semaine"><svg class="i" aria-hidden="true"><use href="#route"/></svg>Semaine</button><button data-vue="frais"><svg class="i" aria-hidden="true"><use href="#repas"/></svg>Frais</button><button data-vue="notes"><svg class="i" aria-hidden="true"><use href="#excel"/></svg>Notes</button><button data-vue="reglages"><svg class="i" aria-hidden="true"><use href="#autre"/></svg>Réglages</button></nav></div>
+<div id="dock"><nav aria-label="Rubriques"><span class="repere" aria-hidden="true"></span><button data-vue="accueil"><svg class="i" aria-hidden="true"><use href="#maison"/></svg>Accueil</button><button data-vue="semaine"><svg class="i" aria-hidden="true"><use href="#route"/></svg>Semaine</button><button data-vue="notes"><svg class="i" aria-hidden="true"><use href="#excel"/></svg>Notes</button></nav>
+<button id="ajouter" aria-label="Ajouter un frais"><svg class="i" aria-hidden="true"><use href="#plus"/></svg></button></div>
 <div id="annonce" role="status" popover="manual"></div>
 <script type="module" src="src/ui/app.js"></script>
 </body>

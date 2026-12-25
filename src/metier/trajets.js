@@ -4,6 +4,9 @@
 export const nomLieu = (l, domicileId) => (l && l.id === domicileId ? 'Domicile' : l?.nom ?? 'Lieu supprimé');
 const enchainer = (etapes, lieux, nommer) => etapes.map((id) => nommer(lieux.find((l) => l.id === id))).join(' > ');
 export const trajetAffiche = (etapes, lieux, domicileId) => enchainer(etapes, lieux, (l) => nomLieu(l, domicileId));
+// Une boucle depuis le domicile se résume à ses visites. Sinon, trajet complet : un retour oublié doit se voir.
+export const trajetCourt = (etapes, lieux, domicileId) =>
+  trajetAffiche(domicileId && etapes.length > 2 && etapes[0] === domicileId && etapes.at(-1) === domicileId ? etapes.slice(1, -1) : etapes, lieux, domicileId);
 // Sur la note Excel : le texte choisi pour ce lieu, sinon le même nom qu'à l'écran.
 export const texteTrajet = (etapes, lieux, domicileId) =>
   enchainer(etapes, lieux, (l) => (l ? l.abrege || nomLieu(l, domicileId) : '?').toUpperCase());

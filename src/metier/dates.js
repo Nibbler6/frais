@@ -32,6 +32,8 @@ const intl = (options) => {
 export const dateCourte = intl({ day: '2-digit', month: '2-digit', year: 'numeric' });
 export const dateJour = intl({ weekday: 'short', day: 'numeric', month: 'short' });
 export const nomJour = intl({ weekday: 'long', day: 'numeric' });
+export const jourCourt = intl({ weekday: 'short' });
+export const jourLong = intl({ weekday: 'long' });
 export const nomMois = intl({ month: 'long' });
 export const moisAnnee = intl({ month: 'long', year: 'numeric' });
 const jourMois = intl({ day: 'numeric', month: 'long' });

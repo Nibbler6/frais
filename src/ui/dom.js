@@ -1,3 +1,5 @@
+import { calme } from './mouvement.js';
+
 // Petits outils d'affichage. Tout texte passe par textContent : rien n'est interprété comme du HTML.
 export function h(balise, props = {}, ...enfants) {
   const e = document.createElement(balise);
@@ -30,11 +32,23 @@ export function icone(nom, classe = 'i') {
 
 export const idNeuf = () => crypto.randomUUID();
 
+// Ferme tout de suite, pour rendre la main, puis laisse une image inerte finir de glisser.
+function ranger(d) {
+  d.close();
+  if (calme()) { d.remove(); return; }
+  d.inert = true;
+  d.setAttribute('aria-hidden', 'true');
+  d.classList.add('sort');
+  setTimeout(() => d.remove(), 260);
+}
+const balayer = () => document.querySelectorAll('dialog.sort').forEach((d) => d.remove());
+
 // Plein écran, glissé depuis le bas. contenu(fermer) renvoie les éléments à afficher.
 export function ouvrirFeuille(contenu, { classe = '', surAnnulation } = {}) {
   const d = h('dialog', { class: `feuille ${classe}` });
-  const fermer = () => { d.close(); d.remove(); };
+  const fermer = () => { if (d.open) ranger(d); };
   d.addEventListener('cancel', (e) => { e.preventDefault(); (surAnnulation ?? fermer)(); });
+  balayer();
   d.append(...[contenu(fermer)].flat());
   document.body.append(d);
   d.showModal();
@@ -45,13 +59,14 @@ export function ouvrirFeuille(contenu, { classe = '', surAnnulation } = {}) {
 export function demander(titre, texte, choix, annuler = 'Annuler') {
   return new Promise((ok) => {
     const d = h('dialog', { class: 'question' });
-    const finir = (v) => { d.close(); d.remove(); ok(v); };
+    const finir = (v) => { if (d.open) ranger(d); ok(v); };
     d.addEventListener('cancel', (e) => { e.preventDefault(); finir(null); });
     d.append(
       h('h2', {}, titre), texte ? h('p', {}, texte) : '',
       ...choix.map(({ nom, valeur, danger }, i) =>
-        h('button', { class: danger ? 'btn danger' : i ? 'btn second' : 'btn', onclick: () => finir(valeur) }, nom)),
+        h('button', { class: danger ? 'btn danger' : i ? 'btn second' : 'btn', onclick: () => finir(valeur) }, danger && icone('corbeille'), nom)),
       h('button', { class: 'btn texte', onclick: () => finir(null) }, annuler));
+    balayer();
     document.body.append(d);
     d.showModal();
   });

@@ -1,5 +1,6 @@
 // Ajout et modification d'un frais.
 import { remplir, h, icone, ouvrirFeuille, demander, annoncer, idNeuf } from './dom.js';
+import { fondDeCarte } from './route.js';
 import { etat, enregistrer, noteDe } from './etat.js';
 import { ajouterPhoto, vignette } from './photos.js';
 import { ouvrirTrajet } from './trajet.js';
@@ -45,8 +46,9 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
     } }, k === 'effacer' ? icone('effacer') : k)));
   const valider = h('button', { class: 'btn', onclick: () => sauver() });
 
-  const suivre = () => { garder({ f, texte, nouveau }); valider.textContent = manques(f, etat.categories).length ? 'Garder en brouillon' : 'Enregistrer'; };
-  const majMontant = () => remplir(montant, h('span', { class: texte ? '' : 'pale' }, texte || '0'), ' €', pave && h('i', { class: 'curseur' }));
+  const suivre = () => { garder({ f, texte, nouveau }); const vide = !f.montant && !f.categorieId && !f.photos.length;
+    valider.disabled = vide; valider.textContent = !vide && manques(f, etat.categories).length ? 'Garder en brouillon' : 'Enregistrer'; };
+  const majMontant = () => remplir(montant, h('small', {}, etat.categories.find((c) => c.id === f.categorieId)?.nom ?? 'Montant'), h('span', { class: 'chiffres' }, h('span', { class: texte ? '' : 'pale' }, texte || '0'), ' €', pave && h('i', { class: 'curseur' })));
   const maj = (cle, valeur) => { f[cle] = valeur; suivre(); };
 
   function choixCategories() {
@@ -106,16 +108,17 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
     const haut = zone.scrollTop;
     remplir(zone, 
       choixCategories(),
-      h('div', { class: 'carte rangs' },
-        h('label', { class: 'rang' }, h('span', {}, 'Date'), h('span', { class: 'date' }, h('b', {}, f.date === aujourdhui() ? 'Aujourd’hui' : dateJour(f.date)),
+      h('div', { class: 'raccourcis' },
+        h('label', { class: 'date' }, icone('calendrier'), h('b', {}, f.date === aujourdhui() ? 'Aujourd’hui' : dateJour(f.date)),
           h('input', { type: 'date', value: f.date, 'aria-label': 'Date', onchange: (e) => {
             if (!estDate(e.target.value)) return;
             f.date = e.target.value;
             if (!semaineChoisie) f.semaine = semainePourFrais(f.date, etat.notes, aujourdhui());
             suivre(); dessiner();
-          } }))),
-        h('div', { class: 'rang' }, h('span', {}, 'Photo'), h('span', { class: 'photos' }, f.photos.map((id) => vignette(id, () => voirPhoto(id))),
-          h('label', { class: 'prendre' }, icone('photo'), h('span', {}, f.photos.length ? 'Ajouter' : 'Prendre ou choisir'), h('input', { type: 'file', accept: 'image/*', 'aria-label': 'Photo du ticket', onchange: choisirPhoto })))),
+          } })),
+        h('label', { class: 'prendre' }, icone('photo'), h('b', {}, f.photos.length ? 'Autre photo' : 'Photo du ticket'), h('input', { type: 'file', accept: 'image/*', 'aria-label': 'Photo du ticket', onchange: choisirPhoto }))),
+      f.photos.length > 0 && h('div', { class: 'photos' }, f.photos.map((id) => vignette(id, () => voirPhoto(id)))),
+      h('div', { class: 'carte rangs' },
         h('label', { class: 'rang' }, h('span', {}, 'Justificatif'), h('select', { value: f.justificatif, onchange: changerJustificatif },
           Object.entries(JUSTIFICATIFS).map(([k, j]) => h('option', { value: k }, j.nom)), h('option', { value: 'perdu' }, 'Ticket perdu…'))),
         obligatoires.map((k) => entree(k, true))),
@@ -167,7 +170,9 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
   }
 
   const { fermer } = ouvrirFeuille(() => [
-    h('header', { class: 'barre' }, h('button', { onclick: annuler }, 'Annuler'), h('strong', {}, nouveau ? 'Nouveau frais' : 'Frais'), h('span')),
-    montant, zone, h('footer', { class: 'pied' }, clavier, valider)], { surAnnulation: annuler, classe: 'saisie' });
+    h('div', { class: 'bandeau' }, fondDeCarte(),
+      h('header', { class: 'barre' }, h('button', { class: 'rond', 'aria-label': 'Annuler', onclick: annuler }, icone('croix')), h('strong', {}, nouveau ? 'Nouveau frais' : 'Frais'), h('span')),
+      montant),
+    zone, h('footer', { class: 'pied' }, clavier, valider)], { surAnnulation: annuler, classe: 'saisie' });
   dessiner();
 }

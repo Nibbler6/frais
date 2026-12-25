@@ -49,6 +49,13 @@ export const noteDe = (semaine) => etat.notes.find((n) => n.id === semaine);
 export const categorieDe = (f) => etat.categories.find((c) => c.id === f.categorieId);
 export const aCompleter = (f) => !noteDe(f.semaine)?.transmiseLe && (manques(f, etat.categories).length > 0 || !justificatifOk(f));
 
+// Une journée avec des frais attend un trajet, ou « pas de déplacement ». Même règle sur l'accueil et dans la semaine.
+export function kmManquants(date) {
+  const j = etat.journees.find((x) => x.date === date);
+  return j ? !j.sansDeplacement && !j.km : etat.frais.some((f) => f.date === date);
+}
+export const jourACompleter = (date) => kmManquants(date) || etat.frais.some((f) => f.date === date && aCompleter(f));
+
 export function sauvegardeAFaire() {
   const { modifieLe, sauvegardeLe } = etat.reglages;
   if (!etat.frais.length && !etat.journees.length) return false;

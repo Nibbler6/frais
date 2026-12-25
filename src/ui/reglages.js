@@ -12,7 +12,7 @@ const octetsDe = async (f) => new Uint8Array(await f.arrayBuffer());
 const choisir = (nom, accept, faire, classe = 'rang bleu') =>
   h('label', { class: classe }, nom, h('input', { type: 'file', accept, class: 'cache', onchange: async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) await faire(f); } }));
 
-export function vueReglages({ rafraichir, version }) {
+export function vueReglages({ rafraichir, version, aller }) {
   const r = etat.reglages;
   const domicile = etat.lieux.find((l) => l.id === r.domicileId);
 
@@ -70,7 +70,7 @@ export function vueReglages({ rafraichir, version }) {
   navigator.storage?.persisted?.().then((p) => { persistance.textContent = p ? 'Protégé' : 'Non garanti'; }) ?? (persistance.textContent = 'Inconnu');
 
   return [
-    h('header', { class: 'titre' }, h('h1', {}, 'Réglages')),
+    h('header', { class: 'titre' }, h('button', { class: 'rond', 'aria-label': 'Retour à l’accueil', onclick: () => aller('accueil') }, icone('gauche')), h('h1', {}, 'Réglages')),
     h('h2', { class: 'groupe' }, 'Sauvegarde'),
     h('section', { class: 'carte rangs' },
       h('div', { class: 'rang' }, h('span', {}, 'Dernière sauvegarde'), h('b', {}, r.sauvegardeLe ? dateCourte(aujourdhui(new Date(r.sauvegardeLe))) : 'Jamais')),

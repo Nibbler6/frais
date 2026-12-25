@@ -1,4 +1,5 @@
 import { remplir, h, annoncer } from './dom.js';
+import { glisser } from './mouvement.js';
 import { etat, charger } from './etat.js';
 import { vueAccueil } from './accueil.js';
 import { vueSemaine } from './semaine.js';
@@ -11,17 +12,30 @@ import { aujourdhui, joursDe } from '../metier/dates.js';
 
 const VUES = { accueil: vueAccueil, semaine: vueSemaine, frais: vueFrais, notes: vueNotes, note: vueNote, reglages: vueReglages };
 const ecran = document.getElementById('ecran');
+// Rang de chaque écran : on glisse vers la gauche en avançant, vers la droite en revenant.
+const RANG = { accueil: 0, semaine: 1, notes: 2, frais: 3, note: 4, reglages: 5 };
+const ONGLET = { note: 'notes', frais: 'notes', reglages: 'accueil' };
 let vue = 'accueil', options, version = 'en ligne';
 
 function afficher(garderPosition) {
-  const haut = ecran.scrollTop;
-  remplir(ecran, ...VUES[vue]({ rafraichir: () => afficher(true), aller, options, version }).flat(Infinity).filter(Boolean));
+  const haut = ecran.scrollTop, entree = !garderPosition;
+  ecran.dataset.vue = vue;
+  remplir(ecran, ...VUES[vue]({ rafraichir: () => afficher(true), aller, changer, options, version, entree }).flat(Infinity).filter(Boolean));
   options = vue === 'note' ? options : undefined;
   ecran.scrollTop = garderPosition ? haut : 0;
-  document.querySelectorAll('nav button').forEach((b) => b.toggleAttribute('aria-current', b.dataset.vue === (vue === 'note' ? 'notes' : vue)));
-  document.getElementById('ajouter').hidden = vue === 'note' || vue === 'reglages';
+  const actif = ONGLET[vue] ?? vue;
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.toggleAttribute('aria-current', b.dataset.vue === actif);
+    if (b.dataset.vue === actif) document.querySelector('.repere').style.transform = `translateX(${i * 100}%)`;
+  });
 }
-function aller(v, o) { vue = v; options = o; afficher(false); }
+function aller(v, o) {
+  const sens = Math.sign(RANG[v] - RANG[vue]);
+  vue = v; options = o;
+  glisser(sens, () => afficher(false));
+}
+// Même écran, autre contenu : la semaine d'avant ou d'après.
+const changer = (sens) => glisser(sens, () => afficher(false));
 
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => aller(b.dataset.vue)));
 document.getElementById('ajouter').addEventListener('click', () => {
