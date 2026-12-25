@@ -21,12 +21,12 @@ export function construireNote(semaine, { frais, journees, categories, lieux, no
   const parDate = (d) => journees.find((j) => j.date === d);
   const jours = dates.slice(0, 5).map((d) => {
     const j = parDate(d);
-    return { trajet: j ? texteTrajet(j.etapes, lieux) : '', km: j?.km ?? 0 };
+    return { trajet: j ? texteTrajet(j.etapes, lieux, reglages.domicileId) : '', km: j?.km ?? 0 };
   });
   dates.slice(5).forEach((d, i) => {
     const j = parDate(d);
     if (!j || (!j.km && !j.etapes.length)) return;
-    const texte = `${i ? 'DIM' : 'SAM'} : ${texteTrajet(j.etapes, lieux)}`;
+    const texte = `${i ? 'DIM' : 'SAM'} : ${texteTrajet(j.etapes, lieux, reglages.domicileId)}`;
     jours[4].trajet = jours[4].trajet ? `${jours[4].trajet} / ${texte}` : texte;
     jours[4].km += j.km ?? 0;
   });

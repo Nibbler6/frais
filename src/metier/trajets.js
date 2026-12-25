@@ -1,8 +1,12 @@
 // Une journée = { date, etapes: [idLieu], km, sansDeplacement }. Un lieu = { id, nom, abrege, adresse, lon, lat }.
 // adresse, lon et lat sont absents tant que l'adresse n'a pas été cherchée.
-const nomNote = (l) => (l?.abrege || l?.nom || '?').toUpperCase();
-export const texteTrajet = (etapes, lieux) =>
-  etapes.map((id) => nomNote(lieux.find((l) => l.id === id))).join(' > ');
+// À l'écran, le domicile s'appelle toujours « Domicile » : son adresse n'apparaît pas.
+export const nomLieu = (l, domicileId) => (l && l.id === domicileId ? 'Domicile' : l?.nom ?? 'Lieu supprimé');
+const enchainer = (etapes, lieux, nommer) => etapes.map((id) => nommer(lieux.find((l) => l.id === id))).join(' > ');
+export const trajetAffiche = (etapes, lieux, domicileId) => enchainer(etapes, lieux, (l) => nomLieu(l, domicileId));
+// Sur la note Excel : le texte choisi pour ce lieu, sinon le même nom qu'à l'écran.
+export const texteTrajet = (etapes, lieux, domicileId) =>
+  enchainer(etapes, lieux, (l) => (l ? l.abrege || nomLieu(l, domicileId) : '?').toUpperCase());
 
 // Km déjà saisis pour exactement le même trajet, le plus récent d'abord.
 export function kmConnus(etapes, journees, saufDate) {

@@ -5,7 +5,7 @@ import { construireNote, totalMois } from '../metier/note.js';
 import { formaterMontant } from '../metier/argent.js';
 import * as D from '../metier/dates.js';
 import { manques, justificatifOk, JUSTIFICATIFS } from '../metier/frais.js';
-import { texteTrajet } from '../metier/trajets.js';
+import { trajetAffiche } from '../metier/trajets.js';
 import { modifierFrais } from './saisie.js';
 import { ouvrirTrajet } from './trajet.js';
 
@@ -36,7 +36,7 @@ function jour(date, rafraichir) {
     h('h3', {}, capitale(D.nomJour(date)), date === D.aujourdhui() && h('small', {}, 'aujourd’hui')),
     h('button', { class: 'trajet', onclick: () => ouvrirTrajet({ date, apres: rafraichir }) },
       j?.sansDeplacement ? h('span', { class: 'pale' }, 'Pas de déplacement') :
-        j?.etapes.length ? [h('span', {}, texteTrajet(j.etapes, etat.lieux)), h('b', {}, j.km ? `${j.km} km` : 'km ?')] :
+        j?.etapes.length ? [h('span', {}, trajetAffiche(j.etapes, etat.lieux, etat.reglages.domicileId)), h('b', {}, j.km ? `${j.km} km` : 'km ?')] :
           h('span', { class: kmManquants ? '' : 'bleu' }, kmManquants && icone('alerte', 'i petite'), kmManquants ? 'Trajet à compléter' : 'Ajouter un trajet')),
     frais.map((f) => depense(f, rafraichir, f.semaine !== D.semaineDe(date) && `sur la note ${D.decouperSemaine(f.semaine).numero}`)));
 }

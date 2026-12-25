@@ -36,11 +36,12 @@ export async function enregistrer(ajouts, suppressions = [], { compte = true } =
 export const regler = (cle, valeur, options) => enregistrer([['reglages', { cle, valeur }]], [], options);
 
 // Ajoute un lieu, ou complète celui qui a le même identifiant, ou le même nom à la même adresse.
-export async function garderLieu({ id, nom, abrege = '', adresse, lon, lat }) {
+export async function garderLieu({ id, nom, abrege = '', adresse, lon, lat, domicile }) {
   const ancien = etat.lieux.find((l) => (id ? l.id === id :
     l.nom.toLowerCase() === nom.toLowerCase() && (!adresse || !l.adresse || l.adresse === adresse)));
   const l = { ...(ancien ?? { id: crypto.randomUUID(), nom, abrege }), ...(adresse && { adresse, lon, lat }) };
   await regler('lieux', ancien ? etat.lieux.map((x) => (x.id === l.id ? l : x)) : [...etat.lieux, l]);
+  if (domicile) await regler('domicileId', l.id);
   return l;
 }
 

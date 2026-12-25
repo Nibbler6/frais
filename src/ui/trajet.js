@@ -4,7 +4,7 @@ import { etat, enregistrer, noteDe, garderLieu } from './etat.js';
 import { rechercheLieu } from './recherche.js';
 import { calculerKm } from '../services/cartes.js';
 import { nomJour, semaineDe, dateJour, estDate, jourSemaine } from '../metier/dates.js';
-import { texteTrajet, kmConnus, lienMaps, manqueRetour } from '../metier/trajets.js';
+import { texteTrajet, nomLieu, kmConnus, lienMaps, manqueRetour } from '../metier/trajets.js';
 import { lignesNecessaires } from '../excel/hauteur.js';
 
 export async function ouvrirTrajet({ date, apres }) {
@@ -21,7 +21,9 @@ export async function ouvrirTrajet({ date, apres }) {
   let calcul = null;
   const zone = h('div', { class: 'defile' });
   const lieu = (id) => etat.lieux.find((l) => l.id === id);
-  const domicile = etat.reglages.domicileId;
+  // Relu à chaque fois : le domicile peut être choisi depuis cet écran.
+  const domicile = () => etat.reglages.domicileId;
+  const nom = (l) => nomLieu(l, domicile());
 
   const saisieKm = h('input', { class: 'km', inputmode: 'numeric', pattern: '[0-9]*', placeholder: '0', value: j.km ?? '', enterkeyhint: 'done', oninput: () => {
     saisieKm.value = saisieKm.value.replace(/\D/g, '').slice(0, 4);
@@ -41,7 +43,7 @@ export async function ouvrirTrajet({ date, apres }) {
         message ? h('p', { class: 'aide alerte' }, icone('alerte'), message) :
           source === 'calcul' ? h('p', { class: 'aide' }, 'Calculé par l’IGN, route la plus rapide. Tu peux corriger.') :
             source === 'memoire' && h('p', { class: 'aide' }, 'Kilomètres repris de ton dernier trajet identique.'),
-      possible && !calcul && manquants.map((l) => h('button', { class: 'btn second', onclick: () => chercherAdresse(l) }, `Trouver l’adresse de ${l.nom}`)),
+      possible && !calcul && manquants.map((l) => h('button', { class: 'btn second', onclick: () => chercherAdresse(l) }, `Trouver l’adresse : ${nom(l)}`)),
       possible && !calcul && !manquants.length && source !== 'calcul' && h('button', { class: 'btn second', onclick: calculer }, j.km ? 'Recalculer les km' : 'Calculer les km'));
   }
 
@@ -69,7 +71,7 @@ export async function ouvrirTrajet({ date, apres }) {
 
   function chercherAdresse(l) {
     const { fermer: clore } = ouvrirFeuille((f) => [
-      h('header', { class: 'barre' }, h('button', { onclick: f }, 'Annuler'), h('strong', {}, l.nom), h('span')),
+      h('header', { class: 'barre' }, h('button', { onclick: f }, 'Annuler'), h('strong', {}, nom(l)), h('span')),
       h('div', { class: 'defile' }, h('p', { class: 'aide' }, 'Choisis la bonne adresse. Le nom sur ta note ne change pas.'),
         rechercheLieu({ lierA: l, choisi: async (trouve) => {
           await garderLieu({ ...l, ...trouve });
@@ -85,19 +87,19 @@ export async function ouvrirTrajet({ date, apres }) {
 
   function dessiner() {
     const maps = lienMaps(j.etapes, etat.lieux);
-    const texte = texteTrajet(j.etapes, etat.lieux);
-    const usage = (l) => etat.journees.filter((x) => x.etapes.includes(l.id)).length + (l.id === domicile ? 1e6 : 0);
+    const texte = texteTrajet(j.etapes, etat.lieux, domicile());
+    const usage = (l) => etat.journees.filter((x) => x.etapes.includes(l.id)).length + (l.id === domicile() ? 1e6 : 0);
     remplir(zone, 
       h('div', { class: 'carte rangs' }, h('label', { class: 'rang' }, h('span', {}, 'Jour'), h('span', { class: 'date' }, h('b', {}, dateJour(date)),
         h('input', { type: 'date', value: date, 'aria-label': 'Jour', onchange: (e) => { if (estDate(e.target.value) && e.target.value !== date) { fermer(); ouvrirTrajet({ date: e.target.value, apres }); } } })))),
-      j.etapes.length ? h('ol', { class: 'etapes' }, j.etapes.map((id, i) => h('li', {}, h('span', {}, lieu(id)?.nom ?? 'Lieu supprimé'),
-        h('button', { 'aria-label': `Retirer ${lieu(id)?.nom ?? 'ce lieu'}`, onclick: () => changer(j.etapes.filter((_, k) => k !== i)) }, icone('croix'))))) :
+      j.etapes.length ? h('ol', { class: 'etapes' }, j.etapes.map((id, i) => h('li', {}, h('span', {}, nom(lieu(id))),
+        h('button', { 'aria-label': `Retirer ${nom(lieu(id))}`, onclick: () => changer(j.etapes.filter((_, k) => k !== i)) }, icone('croix'))))) :
         h('p', { class: 'vide' }, etat.lieux.length ? 'Touche tes lieux dans l’ordre de ta tournée, ou cherches-en un nouveau.' : 'Cherche ton point de départ, par exemple ton domicile.'),
       h('div', { class: 'puces' }, [...etat.lieux].sort((a, b) => usage(b) - usage(a)).map((l) =>
-        h('button', { class: 'puce', onclick: () => changer([...j.etapes, l.id]) }, l.id === domicile && icone('maison'), l.nom))),
+        h('button', { class: 'puce', onclick: () => changer([...j.etapes, l.id]) }, l.id === domicile() && icone('maison'), nom(l)))),
       recherche,
-      manqueRetour(j.etapes, domicile) && h('p', { class: 'aide alerte' }, icone('alerte'), `Le trajet ne se termine pas à ${lieu(domicile)?.nom ?? 'ton domicile'}.`),
-      lignesNecessaires(texte) > 2 && h('p', { class: 'aide alerte' }, icone('alerte'), 'Trajet très long pour la note. Des abréviations de lieux aident, dans les réglages.'),
+      manqueRetour(j.etapes, domicile()) && h('p', { class: 'aide alerte' }, icone('alerte'), 'Le trajet ne se termine pas à ton domicile.'),
+      lignesNecessaires(texte) > 2 && h('p', { class: 'aide alerte' }, icone('alerte'), 'Trajet très long pour la note. Raccourcis le texte des lieux « Sur la note Excel », dans les réglages.'),
       maps && h('a', { class: 'btn second', href: maps, target: '_blank', rel: 'noopener' }, icone('carte'), 'Voir le trajet dans Google Maps'),
       j.etapes.length > 5 && h('p', { class: 'aide' }, 'Google Maps peut ignorer des étapes quand il y en a beaucoup : vérifie le trajet affiché.'),
       h('div', { class: 'carte rangs' }, h('label', { class: 'rang' }, h('span', {}, 'Kilomètres de la journée'), saisieKm)),

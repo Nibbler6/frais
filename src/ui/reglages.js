@@ -5,6 +5,7 @@ import * as bdd from '../stockage/bdd.js';
 import { creerSauvegarde, lireSauvegarde } from '../stockage/sauvegarde.js';
 import { verifierModele, lireInfosModele } from '../excel/remplir.js';
 import { CHAMPS, REGLES, DESTINATIONS } from '../metier/categories.js';
+import { nomLieu } from '../metier/trajets.js';
 import { aujourdhui, dateCourte } from '../metier/dates.js';
 
 const octetsDe = async (f) => new Uint8Array(await f.arrayBuffer());
@@ -87,7 +88,7 @@ export function vueReglages({ rafraichir, version }) {
       texte('Immatriculation', 'immatriculation', { autocapitalize: 'characters' })),
     h('p', { class: 'aide' }, 'Un nouveau taux s’applique aux notes en cours. Les notes transmises gardent le leur.'),
     h('h2', { class: 'groupe' }, 'Trajets'),
-    h('section', { class: 'carte lignes' }, ligne({ icone: 'maison', titre: 'Lieux et domicile', detail: `${etat.lieux.length} lieu${etat.lieux.length > 1 ? 'x' : ''}${domicile ? `, domicile : ${domicile.nom}` : ''}`, onclick: () => gererLieux(rafraichir) })),
+    h('section', { class: 'carte lignes' }, ligne({ icone: 'maison', titre: 'Lieux et domicile', detail: `${etat.lieux.length} lieu${etat.lieux.length > 1 ? 'x' : ''}${domicile ? ', domicile choisi' : ''}`, onclick: () => gererLieux(rafraichir) })),
     h('p', { class: 'aide' }, 'Pour trouver un lieu et calculer les km, l’app envoie ta recherche et la position des étapes à deux services publics : l’IGN et l’Annuaire des Entreprises. Rien d’autre ne sort de cet iPhone.'),
     h('h2', { class: 'groupe' }, 'Catégories'),
     h('section', { class: 'carte lignes' }, ligne({ icone: 'autre', titre: 'Gérer les catégories', detail: `${etat.categories.filter((c) => !c.archivee).length} actives`, onclick: () => gererCategories(rafraichir) })),
@@ -102,21 +103,23 @@ export function vueReglages({ rafraichir, version }) {
 const entete = (titre, fermer) => h('header', { class: 'barre' }, h('span'), h('strong', {}, titre), h('button', { onclick: fermer }, 'Terminé'));
 
 function gererLieux(apres) {
+  const r = etat.reglages;
   const zone = h('div', { class: 'defile' });
   let aLier = null;
   const garder = async (lieux) => { await regler('lieux', lieux); dessiner(); };
   const dessiner = () => remplir(zone, 
-    h('p', { class: 'aide' }, 'L’abréviation, si tu en mets une, remplace le nom sur la note.'),
+    h('p', { class: 'aide' }, 'Le nom s’affiche dans tes trajets. « Sur la note Excel » permet d’écrire autre chose dans le fichier, par exemple une abréviation.'),
     ...etat.lieux.map((l) => {
+      const maison = l.id === r.domicileId;
       const utilise = etat.journees.some((j) => j.etapes.includes(l.id));
       const maj = (plus) => garder(etat.lieux.map((x) => (x.id === l.id ? { ...x, ...plus } : x)));
       return h('section', { class: 'carte rangs' },
-        h('label', { class: 'rang' }, h('span', {}, 'Nom'), h('input', { value: l.nom, onchange: (e) => (e.target.value.trim() ? maj({ nom: e.target.value.trim() }) : dessiner()) })),
-        h('label', { class: 'rang' }, h('span', {}, 'Abréviation'), h('input', { value: l.abrege, placeholder: 'Facultatif', autocapitalize: 'characters', onchange: (e) => maj({ abrege: e.target.value.trim() }) })),
+        maison ? h('div', { class: 'rang' }, h('span', {}, 'Nom'), h('b', {}, 'Domicile')) : h('label', { class: 'rang' }, h('span', {}, 'Nom'), h('input', { value: l.nom, onchange: (e) => (e.target.value.trim() ? maj({ nom: e.target.value.trim() }) : dessiner()) })),
+        h('label', { class: 'rang' }, h('span', {}, 'Sur la note Excel'), h('input', { value: l.abrege, placeholder: nomLieu(l, r.domicileId).toUpperCase(), autocapitalize: 'characters', onchange: (e) => maj({ abrege: e.target.value.trim() }) })),
         h('button', { class: 'rang', onclick: () => { aLier = aLier === l.id ? null : l.id; dessiner(); } }, h('span', {}, 'Adresse'), h('b', { class: 'bleu' }, l.adresse ? 'Changer' : 'À chercher')),
         aLier === l.id && h('div', { class: 'interieur' }, rechercheLieu({ lierA: l, choisi: async (trouve) => { aLier = null; await garderLieu({ ...l, ...trouve }); dessiner(); } })),
         l.adresse && h('p', { class: 'aide adresse' }, l.adresse),
-        h('label', { class: 'rang' }, h('span', {}, 'Domicile'), h('input', { type: 'checkbox', class: 'bascule', checked: l.id === etat.reglages.domicileId, onchange: async (e) => { await regler('domicileId', e.target.checked ? l.id : null); dessiner(); } })),
+        h('label', { class: 'rang' }, h('span', {}, 'Domicile'), h('input', { type: 'checkbox', class: 'bascule', checked: maison, onchange: async (e) => { await regler('domicileId', e.target.checked ? l.id : null); dessiner(); } })),
         !utilise && h('button', { class: 'rang rouge', onclick: () => garder(etat.lieux.filter((x) => x.id !== l.id)) }, 'Supprimer'));
     }),
     rechercheLieu({ choisi: async (l) => { await garderLieu(l); dessiner(); } }));
