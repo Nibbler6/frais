@@ -2,7 +2,7 @@
 import { remplir, h, icone, ouvrirFeuille, demander, annoncer } from './dom.js';
 import { etat, enregistrer, noteDe, garderLieu } from './etat.js';
 import { rechercheLieu } from './recherche.js';
-import { calculerKm } from '../services/google.js';
+import { calculerKm } from '../services/cartes.js';
 import { nomJour, semaineDe, dateJour, estDate, jourSemaine } from '../metier/dates.js';
 import { texteTrajet, kmConnus, lienMaps, manqueRetour } from '../metier/trajets.js';
 import { lignesNecessaires } from '../excel/hauteur.js';
@@ -14,7 +14,7 @@ export async function ouvrirTrajet({ date, apres }) {
   const j = structuredClone(existant ?? { date, etapes: [], km: null, sansDeplacement: false });
   j.sansDeplacement = false;
   const depart = JSON.stringify(j);
-  // D'où viennent les km affichés : 'main', 'memoire' (trajet identique déjà saisi), 'google', ou null.
+  // D'où viennent les km affichés : 'main', 'memoire' (trajet identique déjà saisi), 'calcul', ou null.
   let source = j.km ? 'main' : null;
   let message = '';
   let numero = 0; // un calcul dépassé par une modification est ignoré
@@ -22,7 +22,6 @@ export async function ouvrirTrajet({ date, apres }) {
   const zone = h('div', { class: 'defile' });
   const lieu = (id) => etat.lieux.find((l) => l.id === id);
   const domicile = etat.reglages.domicileId;
-  const cle = etat.reglages.cleGoogle;
 
   const saisieKm = h('input', { class: 'km', inputmode: 'numeric', pattern: '[0-9]*', placeholder: '0', value: j.km ?? '', enterkeyhint: 'done', oninput: () => {
     saisieKm.value = saisieKm.value.replace(/\D/g, '').slice(0, 4);
@@ -32,26 +31,25 @@ export async function ouvrirTrajet({ date, apres }) {
   } });
   const poserKm = (km, d, m = '') => { j.km = km; source = d; message = m; saisieKm.value = km ?? ''; dessinerAide(); };
   const aideKm = h('div', { class: 'aide-km', role: 'status' });
-  const sansAdresse = () => [...new Set(j.etapes)].map(lieu).filter((l) => l && !l.placeId);
+  const sansAdresse = () => [...new Set(j.etapes)].map(lieu).filter((l) => l && !Number.isFinite(l.lon));
 
   function dessinerAide() {
     const manquants = sansAdresse();
-    const possible = Boolean(cle) && j.etapes.length > 1 && j.etapes.every(lieu);
+    const possible = j.etapes.length > 1 && j.etapes.every(lieu);
     remplir(aideKm,
       calcul ? h('p', { class: 'aide' }, 'Calcul des kilomètres…') :
         message ? h('p', { class: 'aide alerte' }, icone('alerte'), message) :
-          source === 'google' ? h('p', { class: 'aide' }, 'Calculé par ', h('span', { translate: 'no' }, 'Google Maps'), ', arrondi au km. Tu peux corriger.') :
+          source === 'calcul' ? h('p', { class: 'aide' }, 'Calculé par l’IGN, route la plus rapide. Tu peux corriger.') :
             source === 'memoire' && h('p', { class: 'aide' }, 'Kilomètres repris de ton dernier trajet identique.'),
       possible && !calcul && manquants.map((l) => h('button', { class: 'btn second', onclick: () => chercherAdresse(l) }, `Trouver l’adresse de ${l.nom}`)),
-      possible && !calcul && !manquants.length && source !== 'google' && h('button', { class: 'btn second', onclick: calculer }, j.km ? 'Recalculer les km' : 'Calculer les km'),
-      !cle && j.etapes.length > 1 && h('p', { class: 'aide' }, 'Pour un calcul automatique, ajoute ta clé Google dans les réglages.'));
+      possible && !calcul && !manquants.length && source !== 'calcul' && h('button', { class: 'btn second', onclick: calculer }, j.km ? 'Recalculer les km' : 'Calculer les km'));
   }
 
   function calculer() {
     const n = ++numero;
     message = '';
-    calcul = calculerKm(cle, j.etapes.map((id) => lieu(id).placeId)).then(
-      (km) => { if (n === numero) { calcul = null; poserKm(km, 'google'); } },
+    calcul = calculerKm(j.etapes.map(lieu)).then(
+      (km) => { if (n === numero) { calcul = null; poserKm(km, 'calcul'); } },
       (e) => { if (n === numero) { calcul = null; message = `${e.message} Tu peux saisir les km à la main.`; dessinerAide(); } });
     dessinerAide();
     return calcul;
@@ -64,7 +62,7 @@ export async function ouvrirTrajet({ date, apres }) {
     else {
       const connus = kmConnus(etapes, etat.journees, date);
       poserKm(connus, connus ? 'memoire' : null);
-      if (!connus && cle && etapes.length > 1 && etapes.every(lieu) && !sansAdresse().length) calculer();
+      if (!connus && etapes.length > 1 && etapes.every(lieu) && !sansAdresse().length) calculer();
     }
     dessiner();
   };
@@ -73,16 +71,16 @@ export async function ouvrirTrajet({ date, apres }) {
     const { fermer: clore } = ouvrirFeuille((f) => [
       h('header', { class: 'barre' }, h('button', { onclick: f }, 'Annuler'), h('strong', {}, l.nom), h('span')),
       h('div', { class: 'defile' }, h('p', { class: 'aide' }, 'Choisis la bonne adresse. Le nom sur ta note ne change pas.'),
-        rechercheLieu({ lierA: l, choisi: async ({ placeId }) => {
-          await garderLieu({ ...l, placeId });
+        rechercheLieu({ lierA: l, choisi: async (trouve) => {
+          await garderLieu({ ...l, ...trouve });
           clore();
           if (source !== 'main' && j.etapes.length > 1 && !sansAdresse().length) calculer();
           dessiner();
         } }))]);
   }
 
-  const recherche = rechercheLieu({ choisi: async ({ nom, placeId }) => {
-    try { changer([...j.etapes, (await garderLieu({ nom, placeId })).id]); } catch { annoncer('Enregistrement impossible. Réessaie.'); }
+  const recherche = rechercheLieu({ choisi: async (choix) => {
+    try { changer([...j.etapes, (await garderLieu(choix)).id]); } catch { annoncer('Enregistrement impossible. Réessaie.'); }
   } });
 
   function dessiner() {

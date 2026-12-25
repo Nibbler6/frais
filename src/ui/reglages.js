@@ -1,7 +1,6 @@
 import { remplir, h, icone, ligne, demander, annoncer, ouvrirFeuille, partager, idNeuf } from './dom.js';
 import { etat, regler, enregistrer, charger, installee, garderLieu } from './etat.js';
 import { rechercheLieu } from './recherche.js';
-import { essayerCle } from '../services/google.js';
 import * as bdd from '../stockage/bdd.js';
 import { creerSauvegarde, lireSauvegarde } from '../stockage/sauvegarde.js';
 import { verifierModele, lireInfosModele } from '../excel/remplir.js';
@@ -52,24 +51,11 @@ export function vueReglages({ rafraichir, version }) {
       const { date, donnees } = lireSauvegarde(await octetsDe(fichier));
       const ok = await demander('Remplacer toutes les données ?', `Sauvegarde du ${dateCourte(date.slice(0, 10))} : ${donnees.frais.length} frais et ${donnees.photos.length} photos. Les données actuelles de l’app seront effacées.`, [{ nom: 'Remplacer', valeur: true, danger: true }]);
       if (!ok) return;
-      // La clé Google n'est pas dans la sauvegarde : on garde celle de cet iPhone.
-      if (r.cleGoogle) donnees.reglages.push({ cle: 'cleGoogle', valeur: r.cleGoogle });
       await bdd.toutRemplacer(donnees);
       await charger();
       rafraichir();
       annoncer('Sauvegarde restaurée');
     } catch (e) { annoncer(e.message); }
-  }
-
-  async function changerCle(e) {
-    const cle = e.target.value.trim();
-    await regler('cleGoogle', cle || null, { compte: false });
-    rafraichir();
-    if (!cle) { annoncer('Clé Google retirée'); return; }
-    annoncer('Essai de la clé…');
-    const defauts = await essayerCle(cle);
-    if (defauts.length) await demander('La clé ne marche pas encore', defauts.join(' '), [], 'Fermer');
-    else annoncer('La clé Google fonctionne');
   }
 
   const enregistrerTaux = (e) => {
@@ -102,9 +88,7 @@ export function vueReglages({ rafraichir, version }) {
     h('p', { class: 'aide' }, 'Un nouveau taux s’applique aux notes en cours. Les notes transmises gardent le leur.'),
     h('h2', { class: 'groupe' }, 'Trajets'),
     h('section', { class: 'carte lignes' }, ligne({ icone: 'maison', titre: 'Lieux et domicile', detail: `${etat.lieux.length} lieu${etat.lieux.length > 1 ? 'x' : ''}${domicile ? `, domicile : ${domicile.nom}` : ''}`, onclick: () => gererLieux(rafraichir) })),
-    h('section', { class: 'carte rangs' },
-      h('label', { class: 'rang' }, h('span', {}, 'Clé Google Maps'), h('input', { type: 'text', class: 'secret', value: r.cleGoogle ?? '', placeholder: 'Coller la clé', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', onchange: changerCle }))),
-    h('p', { class: 'aide' }, 'Elle sert à chercher les adresses et calculer les km : tes recherches et tes trajets sont alors envoyés à Google. La clé reste sur cet iPhone et n’est pas dans la sauvegarde.'),
+    h('p', { class: 'aide' }, 'Pour trouver un lieu et calculer les km, l’app envoie ta recherche et la position des étapes à deux services publics : l’IGN et l’Annuaire des Entreprises. Rien d’autre ne sort de cet iPhone.'),
     h('h2', { class: 'groupe' }, 'Catégories'),
     h('section', { class: 'carte lignes' }, ligne({ icone: 'autre', titre: 'Gérer les catégories', detail: `${etat.categories.filter((c) => !c.archivee).length} actives`, onclick: () => gererCategories(rafraichir) })),
     h('h2', { class: 'groupe' }, 'App'),
@@ -129,8 +113,9 @@ function gererLieux(apres) {
       return h('section', { class: 'carte rangs' },
         h('label', { class: 'rang' }, h('span', {}, 'Nom'), h('input', { value: l.nom, onchange: (e) => (e.target.value.trim() ? maj({ nom: e.target.value.trim() }) : dessiner()) })),
         h('label', { class: 'rang' }, h('span', {}, 'Abréviation'), h('input', { value: l.abrege, placeholder: 'Facultatif', autocapitalize: 'characters', onchange: (e) => maj({ abrege: e.target.value.trim() }) })),
-        etat.reglages.cleGoogle && h('button', { class: 'rang', onclick: () => { aLier = aLier === l.id ? null : l.id; dessiner(); } }, h('span', {}, 'Adresse'), h('b', { class: 'bleu' }, l.placeId ? 'Trouvée, changer' : 'À chercher')),
-        aLier === l.id && h('div', { class: 'interieur' }, rechercheLieu({ lierA: l, choisi: async ({ placeId }) => { aLier = null; await garderLieu({ ...l, placeId }); dessiner(); } })),
+        h('button', { class: 'rang', onclick: () => { aLier = aLier === l.id ? null : l.id; dessiner(); } }, h('span', {}, 'Adresse'), h('b', { class: 'bleu' }, l.adresse ? 'Changer' : 'À chercher')),
+        aLier === l.id && h('div', { class: 'interieur' }, rechercheLieu({ lierA: l, choisi: async (trouve) => { aLier = null; await garderLieu({ ...l, ...trouve }); dessiner(); } })),
+        l.adresse && h('p', { class: 'aide adresse' }, l.adresse),
         h('label', { class: 'rang' }, h('span', {}, 'Domicile'), h('input', { type: 'checkbox', class: 'bascule', checked: l.id === etat.reglages.domicileId, onchange: async (e) => { await regler('domicileId', e.target.checked ? l.id : null); dessiner(); } })),
         !utilise && h('button', { class: 'rang rouge', onclick: () => garder(etat.lieux.filter((x) => x.id !== l.id)) }, 'Supprimer'));
     }),
