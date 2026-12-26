@@ -1,6 +1,6 @@
 // Trajet d'une journée : lieux enchaînés, kilomètres, lien Google Maps.
 import { remplir, h, icone, ouvrirFeuille, demander, annoncer } from './dom.js';
-import { etat, enregistrer, noteDe, garderLieu } from './etat.js';
+import { etat, enregistrer, noteDe, garderLieu, lieuxFavoris } from './etat.js';
 import { rechercheLieu } from './recherche.js';
 import { calculerKm } from '../services/cartes.js';
 import { nomJour, semaineDe, dateJour, estDate, jourSemaine } from '../metier/dates.js';
@@ -91,17 +91,18 @@ export async function ouvrirTrajet({ date, apres }) {
     const maps = lienMaps(j.etapes, etat.lieux);
     const texte = texteTrajet(j.etapes, etat.lieux, domicile());
     const usage = (l) => etat.journees.filter((x) => x.etapes.includes(l.id)).length + (l.id === domicile() ? 1e6 : 0);
+    const favoris = lieuxFavoris();
     remplir(zone, 
       h('div', { class: 'carte rangs' }, h('label', { class: 'rang' }, h('span', {}, 'Jour'), h('span', { class: 'date' }, h('b', {}, dateJour(date)),
         h('input', { type: 'date', value: date, 'aria-label': 'Jour', onchange: (e) => { if (estDate(e.target.value) && e.target.value !== date) { fermer(); ouvrirTrajet({ date: e.target.value, apres }); } } })))),
       j.etapes.length ? h('ol', { class: 'etapes' }, j.etapes.map((id, i) => h('li', { class: i === ajoute ? 'neuf' : '' }, h('span', {}, nom(lieu(id))),
         h('button', { 'aria-label': `Retirer ${nom(lieu(id))}`, onclick: () => changer(j.etapes.filter((_, k) => k !== i)) }, icone('croix'))))) :
-        h('p', { class: 'vide' }, etat.lieux.length ? 'Touche tes lieux dans l’ordre de ta tournée, ou cherches-en un nouveau.' : 'Cherche ton point de départ, par exemple ton domicile.'),
-      h('div', { class: 'puces' }, [...etat.lieux].sort((a, b) => usage(b) - usage(a)).map((l) =>
+        h('p', { class: 'vide' }, favoris.length ? 'Touche tes favoris dans l’ordre de ta tournée, ou cherche une autre adresse.' : 'Cherche ton point de départ, par exemple ton domicile.'),
+      h('div', { class: 'puces' }, favoris.sort((a, b) => usage(b) - usage(a)).map((l) =>
         h('button', { class: 'puce', onclick: () => changer([...j.etapes, l.id]) }, l.id === domicile() && icone('maison'), nom(l)))),
       recherche,
       manqueRetour(j.etapes, domicile()) && h('p', { class: 'aide alerte' }, icone('alerte'), 'Le trajet ne se termine pas à ton domicile.'),
-      lignesNecessaires(texte) > 2 && h('p', { class: 'aide alerte' }, icone('alerte'), 'Trajet très long pour la note. Raccourcis le texte des lieux « Sur la note Excel », dans les réglages.'),
+      lignesNecessaires(texte) > 2 && h('p', { class: 'aide alerte' }, icone('alerte'), 'Trajet très long pour la note. Donne des noms plus courts à tes lieux. Pour un favori, c’est « Sur la note Excel », dans les réglages.'),
       maps && h('a', { class: 'btn second', href: maps, target: '_blank', rel: 'noopener' }, icone('carte'), 'Voir le trajet dans Google Maps'),
       j.etapes.length > 5 && h('p', { class: 'aide' }, 'Google Maps peut ignorer des étapes quand il y en a beaucoup : vérifie le trajet affiché.'),
       h('div', { class: 'carte rangs' }, h('label', { class: 'rang' }, h('span', {}, 'Kilomètres de la journée'), saisieKm)),

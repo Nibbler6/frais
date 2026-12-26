@@ -1,6 +1,6 @@
 // Garde l'app sur l'iPhone pour qu'elle s'ouvre sans réseau.
 // La version et la liste sont mises à jour par : npm run version
-const VERSION = 'e562ab6';
+const VERSION = '4ea9777';
 const FICHIERS = [
   './',
   'icons/icone-180.png',

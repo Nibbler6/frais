@@ -1,5 +1,5 @@
 import { remplir, h, icone, ligne, demander, annoncer, ouvrirFeuille, partager, idNeuf } from './dom.js';
-import { etat, regler, enregistrer, charger, installee, garderLieu } from './etat.js';
+import { etat, regler, enregistrer, charger, installee, garderLieu, lieuxFavoris } from './etat.js';
 import { rechercheLieu } from './recherche.js';
 import * as bdd from '../stockage/bdd.js';
 import { creerSauvegarde, lireSauvegarde } from '../stockage/sauvegarde.js';
@@ -88,7 +88,7 @@ export function vueReglages({ rafraichir, version, aller }) {
       texte('Immatriculation', 'immatriculation', { autocapitalize: 'characters' })),
     h('p', { class: 'aide' }, 'Un nouveau taux s’applique aux notes en cours. Les notes transmises gardent le leur.'),
     h('h2', { class: 'groupe' }, 'Trajets'),
-    h('section', { class: 'carte lignes' }, ligne({ icone: 'maison', titre: 'Lieux et domicile', detail: `${etat.lieux.length} lieu${etat.lieux.length > 1 ? 'x' : ''}${domicile ? ', domicile choisi' : ''}`, onclick: () => gererLieux(rafraichir) })),
+    h('section', { class: 'carte lignes' }, ligne({ icone: 'maison', titre: 'Lieux favoris et domicile', detail: `${lieuxFavoris().length} favori${lieuxFavoris().length > 1 ? 's' : ''}${domicile ? ', domicile choisi' : ''}`, onclick: () => gererLieux(rafraichir) })),
     h('p', { class: 'aide' }, 'Pour trouver un lieu et calculer les km, l’app envoie ta recherche et la position des étapes à deux services publics : l’IGN et l’Annuaire des Entreprises. Rien d’autre ne sort de cet iPhone.'),
     h('h2', { class: 'groupe' }, 'Catégories'),
     h('section', { class: 'carte lignes' }, ligne({ icone: 'autre', titre: 'Gérer les catégories', detail: `${etat.categories.filter((c) => !c.archivee).length} actives`, onclick: () => gererCategories(rafraichir) })),
@@ -108,8 +108,9 @@ function gererLieux(apres) {
   let aLier = null;
   const garder = async (lieux) => { await regler('lieux', lieux); dessiner(); };
   const dessiner = () => remplir(zone, 
+    h('p', { class: 'aide' }, 'Ajoute ici les lieux où tu vas souvent. Une adresse tapée dans un trajet ne sert qu’à ce trajet.'),
     h('p', { class: 'aide' }, 'Le nom s’affiche dans tes trajets. « Sur la note Excel » permet d’écrire autre chose dans le fichier, par exemple une abréviation.'),
-    ...etat.lieux.map((l) => {
+    ...lieuxFavoris().map((l) => {
       const maison = l.id === r.domicileId;
       const utilise = etat.journees.some((j) => j.etapes.includes(l.id));
       const maj = (plus) => garder(etat.lieux.map((x) => (x.id === l.id ? { ...x, ...plus } : x)));
@@ -120,11 +121,12 @@ function gererLieux(apres) {
         aLier === l.id && h('div', { class: 'interieur' }, rechercheLieu({ lierA: l, choisi: async (trouve) => { aLier = null; await garderLieu({ ...l, ...trouve }); dessiner(); } })),
         l.adresse && h('p', { class: 'aide adresse' }, l.adresse),
         h('label', { class: 'rang' }, h('span', {}, 'Domicile'), h('input', { type: 'checkbox', class: 'bascule', checked: maison, onchange: async (e) => { await regler('domicileId', e.target.checked ? l.id : null); dessiner(); } })),
-        !utilise && h('button', { class: 'rang rouge', onclick: () => garder(etat.lieux.filter((x) => x.id !== l.id)) }, 'Supprimer'));
+        // Déjà utilisé : il quitte la liste, mais les trajets enregistrés gardent son nom.
+        !maison && h('button', { class: 'rang rouge', onclick: () => (utilise ? maj({ horsFavoris: true }) : garder(etat.lieux.filter((x) => x.id !== l.id))) }, 'Retirer des favoris'));
     }),
-    rechercheLieu({ choisi: async (l) => { await garderLieu(l); dessiner(); } }));
+    rechercheLieu({ choisi: async (l) => { await garderLieu({ ...l, favori: true }); dessiner(); } }));
   const fin = () => { fermer(); apres(); };
-  const { fermer } = ouvrirFeuille(() => [entete('Lieux', () => fin()), zone], { surAnnulation: () => fin() });
+  const { fermer } = ouvrirFeuille(() => [entete('Lieux favoris', () => fin()), zone], { surAnnulation: () => fin() });
   dessiner();
 }
 

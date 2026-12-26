@@ -35,11 +35,15 @@ export async function enregistrer(ajouts, suppressions = [], { compte = true } =
 }
 export const regler = (cle, valeur, options) => enregistrer([['reglages', { cle, valeur }]], [], options);
 
+// Un lieu tapé pour un seul trajet porte `horsFavoris` : gardé pour ce trajet, jamais proposé dans les listes.
+export const lieuxFavoris = () => etat.lieux.filter((l) => !l.horsFavoris || l.id === etat.reglages.domicileId);
+
 // Ajoute un lieu, ou complète celui qui a le même identifiant, ou le même nom à la même adresse.
-export async function garderLieu({ id, nom, abrege = '', adresse, lon, lat, domicile }) {
+export async function garderLieu({ id, nom, abrege = '', adresse, lon, lat, domicile, favori = false }) {
   const ancien = etat.lieux.find((l) => (id ? l.id === id :
     l.nom.toLowerCase() === nom.toLowerCase() && (!adresse || !l.adresse || l.adresse === adresse)));
-  const l = { ...(ancien ?? { id: crypto.randomUUID(), nom, abrege }), ...(adresse && { adresse, lon, lat }) };
+  const l = { ...(ancien ?? { id: crypto.randomUUID(), nom, abrege, horsFavoris: true }), ...(adresse && { adresse, lon, lat }) };
+  if (favori || domicile) delete l.horsFavoris;
   await regler('lieux', ancien ? etat.lieux.map((x) => (x.id === l.id ? l : x)) : [...etat.lieux, l]);
   if (domicile) await regler('domicileId', l.id);
   return l;
