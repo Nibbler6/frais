@@ -44,8 +44,8 @@ export function vueFrais({ rafraichir, options, aller }) {
     choixListe('frais', aller),
     h('input', { type: 'search', class: 'recherche', placeholder: 'Rechercher', 'aria-label': 'Rechercher', value: criteres.texte, oninput: (e) => { criteres.texte = e.target.value; dessiner(); } }),
     h('div', { class: 'filtres' },
-      choix('Catégorie', 'categorie', [['', 'Toutes les catégories'], ...etat.categories.map((c) => [c.id, c.nom])]),
-      choix('Statut', 'filtre', [['', 'Tous les statuts'], ['completer', 'À compléter'], ...Object.entries(STATUTS)])),
+      choix('Catégorie', 'categorie', [['', 'Catégories'], ...etat.categories.map((c) => [c.id, c.nom])]),
+      choix('Statut', 'filtre', [['', 'Statuts'], ['completer', 'À compléter'], ...Object.entries(STATUTS)])),
     resultats,
   ];
 }

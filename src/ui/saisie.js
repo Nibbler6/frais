@@ -1,5 +1,5 @@
 // Ajout d'un frais, une question par écran, puis un récapitulatif. Modifier un frais ouvre directement le récapitulatif.
-import { remplir, h, icone, ouvrirFeuille, demander, annoncer, idNeuf } from './dom.js';
+import { remplir, h, icone, entete, ouvrirFeuille, demander, annoncer, idNeuf } from './dom.js';
 import { enTete, entrer, question, joursProposes, choixJour } from './parcours.js';
 import { etat, enregistrer, noteDe } from './etat.js';
 import { ajouterPhoto, vignette } from './photos.js';
@@ -104,7 +104,7 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
     dessiner();
   }
   const voirPhoto = (id) => ouvrirFeuille((fermerPhoto) => [
-    h('header', { class: 'barre' }, h('button', { onclick: fermerPhoto }, 'Fermer'), h('strong', {}, 'Ticket'),
+    entete('Ticket', fermerPhoto, 'Fermer',
       h('button', { class: 'rouge', onclick: async () => {
         if (!await demander('Supprimer cette photo ?', '', [{ nom: 'Supprimer', valeur: true, danger: true }])) return;
         maj('photos', f.photos.filter((x) => x !== id)); fermerPhoto(); dessiner();

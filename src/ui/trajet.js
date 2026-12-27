@@ -1,6 +1,6 @@
 // Trajet d'une journée, une question par écran : jour, départ, étapes, kilomètres, récapitulatif.
 // Modifier un trajet ouvre directement le récapitulatif.
-import { remplir, h, icone, ouvrirFeuille, demander, annoncer } from './dom.js';
+import { remplir, h, icone, entete, ouvrirFeuille, demander, annoncer } from './dom.js';
 import { enTete, entrer, question, joursProposes, choixJour } from './parcours.js';
 import { etat, enregistrer, noteDe, garderLieu, lieuxFavoris } from './etat.js';
 import { rechercheLieu } from './recherche.js';
@@ -89,8 +89,8 @@ export async function ouvrirTrajet({ date, demanderJour = false, apres }) {
 
   function chercherAdresse(l) {
     const { fermer: clore } = ouvrirFeuille((f) => [
-      h('header', { class: 'barre' }, h('button', { onclick: f }, 'Annuler'), h('strong', {}, nom(l)), h('span')),
-      h('div', { class: 'defile' }, h('p', { class: 'aide' }, 'Choisis la bonne adresse. Le nom sur ta note ne change pas.'),
+      entete('Trouver l’adresse', f),
+      h('div', { class: 'defile' }, h('p', { class: 'aide' }, `Choisis la bonne adresse pour « ${nom(l)} ». Le nom sur ta note ne change pas.`),
         rechercheLieu({ lierA: l, choisi: async (trouve) => {
           await garderLieu({ ...l, ...trouve });
           clore();

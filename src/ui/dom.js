@@ -1,5 +1,8 @@
 import { calme } from './mouvement.js';
 
+// Un guillemet, un « : », un « > » ou un « € » ne se retrouve jamais seul en début de ligne.
+const insecable = (x) => (typeof x === 'string' ? x.replace(/« /g, '«\u00a0').replace(/ (?=[»:;?!€>])/g, '\u00a0') : x);
+
 // Petits outils d'affichage. Tout texte passe par textContent : rien n'est interprété comme du HTML.
 export function h(balise, props = {}, ...enfants) {
   const e = document.createElement(balise);
@@ -11,7 +14,7 @@ export function h(balise, props = {}, ...enfants) {
     else e.setAttribute(k, v);
   }
   // La valeur d'une liste ne peut être posée qu'après ses options.
-  e.append(...enfants.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
+  e.append(...enfants.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false).map(insecable));
   if (balise === 'select' && props?.value !== undefined) e.value = props.value;
   return e;
 }
@@ -42,6 +45,23 @@ function ranger(d) {
   setTimeout(() => d.remove(), 260);
 }
 const balayer = () => document.querySelectorAll('dialog.sort').forEach((d) => d.remove());
+
+// En-tête d'une feuille : la croix à gauche, le titre au centre, une action éventuelle à droite.
+export const entete = (titre, fermer, nom = 'Annuler', action = h('span')) =>
+  h('header', { class: 'barre' }, h('button', { class: 'rond', 'aria-label': nom, onclick: fermer }, icone('croix')), h('strong', {}, titre), action);
+
+// Clavier de l'iPhone ouvert : la feuille se cale sur la partie visible, sinon l'en-tête et le bouton du bas sortent de l'écran.
+const vue = window.visualViewport;
+function cadrer() {
+  const racine = document.documentElement;
+  const ouvert = vue.scale < 1.05 && racine.clientHeight - vue.height > 120;
+  racine.classList.toggle('clavier', ouvert);
+  racine.style.setProperty('--visible', ouvert ? `${vue.height}px` : '100dvh');
+  racine.style.setProperty('--decale', ouvert ? `${vue.offsetTop}px` : '0px');
+  return ouvert;
+}
+vue?.addEventListener('scroll', cadrer);
+vue?.addEventListener('resize', () => { if (cadrer()) document.activeElement?.closest('.defile') && document.activeElement.scrollIntoView({ block: 'center' }); });
 
 // Plein écran, glissé depuis le bas. contenu(fermer) renvoie les éléments à afficher.
 export function ouvrirFeuille(contenu, { classe = '', surAnnulation } = {}) {

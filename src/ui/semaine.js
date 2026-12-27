@@ -51,12 +51,13 @@ export function vueSemaine({ rafraichir, changer, entree, options }) {
   if (options?.date) requestAnimationFrame(() => document.querySelector(`[data-date="${options.date}"]`)?.scrollIntoView({ block: 'nearest' }));
   const reportes = etat.frais.filter((f) => f.semaine === s && D.semaineDe(f.date) !== s);
   return [
-    h('header', { class: 'titre' }, h('div', {}, h('h1', {}, D.libelleSemaine(s)), h('p', {}, D.periode(s)),
-      s !== courante && h('button', { class: 'lien', onclick: () => { etat.semaine = courante; changer(s < courante ? 1 : -1); } }, 'Aujourd’hui')),
+    h('header', { class: 'titre' }, h('div', {}, h('h1', {}, D.libelleSemaine(s)), h('p', {}, D.periode(s))),
       h('button', { class: 'rond', 'aria-label': 'Semaine précédente', onclick: () => decaler(-1) }, icone('gauche')),
       h('button', { class: 'rond', 'aria-label': 'Semaine suivante', onclick: () => decaler(1) }, icone('chevron'))),
     h('section', { class: 'bilan' }, compter(h('strong', { id: 'total-semaine', class: 'grand' }), s, note.total, formaterMontant),
-      h('p', {}, note.note.rembourseeLe ? 'Note remboursée' : note.note.transmiseLe ? 'Note transmise' : note.taux || !note.km ? `${note.nombre} ticket${note.nombre > 1 ? 's' : ''}, ${note.km} km` : 'Kilomètres non comptés : taux à renseigner')),
+      h('p', {}, note.note.rembourseeLe ? 'Note remboursée' : note.note.transmiseLe ? 'Note transmise' : note.taux || !note.km ? `${note.nombre} ticket${note.nombre > 1 ? 's' : ''}, ${note.km} km` : 'Kilomètres non comptés : taux à renseigner'),
+      // À droite du total : les flèches et le montant ne bougent pas d'une semaine à l'autre.
+      s !== courante && h('button', { class: 'lien', onclick: () => { etat.semaine = courante; changer(s < courante ? 1 : -1); } }, 'Aujourd’hui')),
     relierJours(h('ol', { class: 'route' }, D.joursDe(s).map((d) => jour(d, rafraichir))), entree),
     reportes.length > 0 && [h('h2', { class: 'groupe' }, 'Reportés d’une autre semaine'),
       h('section', { class: 'carte reportes' }, reportes.map((f) => depense(f, rafraichir, D.dateJour(f.date))))],
