@@ -1,11 +1,11 @@
 // Ajout d'un frais, une question par écran, puis un récapitulatif. Modifier un frais ouvre directement le récapitulatif.
 import { remplir, h, icone, ouvrirFeuille, demander, annoncer, idNeuf } from './dom.js';
-import { fondDeCarte } from './route.js';
+import { enTete, entrer, question, joursProposes, choixJour } from './parcours.js';
 import { etat, enregistrer, noteDe } from './etat.js';
 import { ajouterPhoto, vignette } from './photos.js';
 import { ouvrirTrajet } from './trajet.js';
 import { taper, lireMontant, formaterMontant } from '../metier/argent.js';
-import { ajouterJours, aujourdhui, dateJour, estDate, joursDe, libelleSemaine, semaineDecalee, semaineDe } from '../metier/dates.js';
+import { aujourdhui, dateJour, libelleSemaine, semaineDecalee, semaineDe } from '../metier/dates.js';
 import { CHAMPS } from '../metier/categories.js';
 import { JUSTIFICATIFS, manques, doublons, semainePourFrais, suggestions } from '../metier/frais.js';
 
@@ -41,9 +41,7 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
   let details = false, semaineChoisie = !nouveau && (f.semaine !== semaineDe(f.date) || Boolean(noteDe(f.semaine)?.transmiseLe));
   let etape = reprise?.etape ?? (frais ? 'bilan' : 'categorie');
   let correction = false; // une seule étape rouverte depuis le récapitulatif
-  // Sur une semaine passée, on propose ses jours ; sinon aujourd'hui et les quatre jours d'avant.
-  const jour = aujourdhui();
-  const jours = semaineDe(f.date) < semaineDe(jour) ? joursDe(semaineDe(f.date)) : [0, 1, 2, 3, 4].map((n) => ajouterJours(jour, -n));
+  const jours = joursProposes(f.date);
 
   const categorie = () => etat.categories.find((c) => c.id === f.categorieId);
   const champs = (regle) => Object.keys(CHAMPS).filter((k) => { const c = categorie(); return c ? c.champs[k] === regle : regle === 'facultatif' && ['fournisseur', 'motif', 'commentaire'].includes(k); });
@@ -76,10 +74,7 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
     etape = nom;
     neuf = nom === 'montant' && Boolean(f.montant);
     dessiner();
-    zone.scrollTop = 0;
-    zone.classList.remove('avance', 'recule');
-    void zone.offsetWidth;
-    zone.classList.add(sens > 0 ? 'avance' : 'recule');
+    entrer(zone, sens);
     // Le champ à remplir s'il y en a un, sinon la question, pour la lecture d'écran.
     (nom === 'infos' ? zone.querySelector('input') : zone.querySelector('h2'))?.focus();
   }
@@ -140,25 +135,10 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
       const tuile = (nom, ic, actif, onclick) => h('button', { class: 'tuile', 'aria-pressed': String(actif), onclick }, icone(ic), h('span', {}, nom));
       return h('div', { class: 'tuiles' },
         etat.categories.filter((c) => !c.archivee || c.id === f.categorieId).map((c) => tuile(c.nom, c.icone, c.id === f.categorieId, () => { f.categorieId = c.id; avancer(); })),
-        nouveau && !correction && tuile('Km', 'route', false, () => { fermer(); garder(null); ouvrirTrajet({ date: f.date, apres }); }));
+        nouveau && !correction && tuile('Km', 'route', false, () => { fermer(); garder(null); ouvrirTrajet({ date: f.date, demanderJour: true, apres }); }));
     },
     montant() { majMontant(); return montant; },
-    date() {
-      const nom = (d) => ({ [jour]: 'Aujourd’hui', [ajouterJours(jour, -1)]: 'Hier' })[d];
-      const autre = h('b', {});
-      const choix = jours.map((d) => h('button', { class: 'choix', onclick: () => { poserDate(d); avancer(); } }, h('span', {}, nom(d) ?? dateJour(d)), nom(d) && h('small', {}, dateJour(d))));
-      const ailleurs = h('label', { class: 'choix date' }, icone('calendrier'), h('span', {}, 'Autre date'), autre,
-        // Le calendrier de l'iPhone reste ouvert pendant le choix : on ne redessine pas l'écran.
-        h('input', { type: 'date', value: f.date, 'aria-label': 'Autre date', onchange: (e) => { if (estDate(e.target.value)) { poserDate(e.target.value); marquer(); } } }));
-      const marquer = () => {
-        jours.forEach((d, i) => choix[i].setAttribute('aria-pressed', String(d === f.date)));
-        const horsListe = !jours.includes(f.date);
-        ailleurs.classList.toggle('actif', horsListe);
-        autre.textContent = horsListe ? dateJour(f.date) : '';
-      };
-      marquer();
-      return h('div', { class: 'liste-choix' }, choix, ailleurs);
-    },
+    date: () => choixJour({ jours, valeur: f.date, poser: poserDate, choisi: avancer }),
     infos: () => [h('div', { class: 'carte rangs' }, champs('obligatoire').map((k) => entree(k, true))),
       categorie()?.destination === 'invites' && h('p', { class: 'aide' }, 'Pense à noter les noms des convives sur la facture.')],
     ticket: () => [
@@ -194,16 +174,11 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
   function dessiner() {
     const l = etapes(), n = l.indexOf(etape);
     const parcours = nouveau && !correction;
-    remplir(tete, fondDeCarte(),
-      h('header', { class: 'barre' },
-        correction || (nouveau && n > 0) ? h('button', { class: 'rond', 'aria-label': 'Étape précédente', onclick: reculer }, icone('gauche')) : h('span'),
-        h('strong', {}, parcours ? `Étape ${n + 1} sur ${l.length}` : correction ? 'Modifier' : 'Frais'),
-        h('button', { class: 'rond', 'aria-label': 'Annuler', onclick: annuler }, icone('croix'))),
-      parcours && h('div', { class: 'jalons', 'aria-hidden': 'true' }, l.map((_, i) => h('i', { class: i <= n ? 'fait' : '' }))));
+    enTete(tete, { titre: correction ? 'Modifier' : 'Frais', n, total: parcours && l.length, reculer: (correction || (nouveau && n > 0)) && reculer, annuler });
     const haut = zone.scrollTop;
     zone.dataset.etape = etape;
     const rappel = parcours && etape !== 'bilan' && etape !== 'montant' && [categorie()?.nom, f.montant && formaterMontant(f.montant), n > l.indexOf('date') && dateJour(f.date)].filter(Boolean).join(' · ');
-    remplir(zone, h('div', { class: 'question-etape' }, h('h2', { tabindex: '-1' }, etape === 'bilan' && !nouveau ? 'Détail du frais' : etape === 'infos' && categorie()?.destination === 'invites' ? 'Avec qui ?' : QUESTIONS[etape]), rappel && etape !== 'categorie' && h('p', {}, rappel)), ecrans[etape]());
+    remplir(zone, question(etape === 'bilan' && !nouveau ? 'Détail du frais' : etape === 'infos' && categorie()?.destination === 'invites' ? 'Avec qui ?' : QUESTIONS[etape], etape !== 'categorie' && rappel), ecrans[etape]());
     zone.scrollTop = haut;
     // Toucher une catégorie suffit pour avancer : pas de bouton à cette étape.
     remplir(pied, etape === 'montant' && clavier, etape !== 'categorie' && suite);
