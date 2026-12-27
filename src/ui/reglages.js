@@ -138,7 +138,7 @@ function gererCategories(apres) {
     const cs = etat.categories;
     const haut = zone.scrollTop;
     remplir(zone, 
-      h('p', { class: 'aide' }, 'Les six premières s’affichent directement à la saisie.'),
+      h('p', { class: 'aide' }, 'Elles s’affichent dans cet ordre quand tu ajoutes un frais.'),
       h('section', { class: 'carte lignes' }, cs.map((c, i) => {
         const maj = (plus) => garder(cs.map((x) => (x.id === c.id ? { ...x, ...plus } : x)));
         const deplacer = (n) => { const l = [...cs]; [l[i], l[i + n]] = [l[i + n], l[i]]; garder(l); };

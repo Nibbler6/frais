@@ -136,17 +136,23 @@ dialog.sort{display:flex;position:fixed;inset:0;z-index:9;pointer-events:none;an
 .montant{position:relative;min-width:210px;background:var(--carte);border:4px solid var(--encre);border-radius:18px;padding:6px 22px 8px;text-align:center;white-space:nowrap}
 .montant small{display:block;font-size:16px;font-weight:600;color:var(--encre)}.chiffres{font-size:50px;line-height:1.05;font-weight:800;letter-spacing:-.02em;white-space:pre}
 .curseur{display:inline-block;width:3px;height:36px;background:var(--route);margin-left:5px;border-radius:2px;animation:clignote 1.1s steps(2) infinite}@keyframes clignote{50%{opacity:0}}
-.tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tuile{min-height:64px;border-radius:20px;background:var(--creux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:600;line-height:1.1;text-align:center;overflow-wrap:anywhere;transition:transform .15s}.tuile:active{transform:scale(.94)}.tuile[aria-pressed=true]{background:var(--route);color:#fff}
-.raccourcis{display:grid}.raccourcis label{position:relative;overflow:hidden;min-height:48px;border-radius:24px;background:var(--creux);display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}.raccourcis b{font-weight:600}
-.raccourcis input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0}.raccourcis:focus-within label:has(:focus-visible){outline:3px solid var(--lien)}
-.saisie .carte{background:var(--creux)}.saisie .carte .rang+.rang::before{border-color:light-dark(#d0d7b4,#4a5446)}
-.date{position:relative;color:var(--lien)}.jour-frais{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:0 14px;border:2px solid var(--encre);border-radius:18px;overflow:hidden;color:inherit;font-size:16px}.jour-frais span{flex:1;font-weight:600}.jour-frais b{white-space:nowrap}.jour-frais:has(:focus-visible){outline:3px solid var(--lien)}.date input{position:absolute;inset:-12px -14px;width:calc(100% + 28px);opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tuile{min-height:76px;border-radius:20px;background:var(--creux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:600;line-height:1.1;text-align:center;overflow-wrap:anywhere;transition:transform .15s}.tuile:active{transform:scale(.94)}.tuile[aria-pressed=true]{background:var(--route);color:#fff}
+.prendre{position:relative;overflow:hidden;min-height:132px;border-radius:22px;background:var(--creux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px}.prendre .i{width:36px;height:36px}
+.prendre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0}.prendre:has(:focus-visible){outline:3px solid var(--lien)}
+.liste-choix{display:grid;gap:8px}.choix{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 18px;border-radius:20px;background:var(--creux);overflow:hidden}.choix span{flex:1;font-weight:600}.choix span::first-letter{text-transform:uppercase}.choix.date{color:var(--encre)}
+.choix[aria-pressed=true],.choix.actif{background:var(--route);color:#fff}.choix[aria-pressed=true] small{color:inherit}.choix:has(input:focus-visible){outline:3px solid var(--lien)}
+.jalons{position:relative;display:flex;gap:6px;width:100%;padding:0 20px}.jalons i{flex:1;height:8px;border-radius:4px;background:var(--carte);transition:background .3s}.jalons .fait{background:var(--route)}
+.question-etape h2{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.01em;outline:0}.question-etape p{color:var(--gris);font-size:16px;margin-top:3px}
+.avance{animation:avance .24s var(--glisse)}.recule{animation:recule .24s var(--glisse)}@keyframes avance{from{transform:translateX(36px);opacity:0}}@keyframes recule{from{transform:translateX(-36px);opacity:0}}
+[data-etape=montant] .montant{margin:auto}
+.saisie .carte{background:var(--creux)}.saisie button.rang>b{flex:1;text-align:right;overflow-wrap:anywhere}.saisie .carte .rang+.rang::before{border-color:light-dark(#d0d7b4,#4a5446)}
+.date{position:relative;color:var(--lien)}.date input{position:absolute;inset:-12px -14px;width:calc(100% + 28px);opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
 .photos{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vignette,.vignette img{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block;background:var(--creux)}
 .photo{flex:1;overflow:auto;display:grid;place-items:center;background:#000}.photo img{max-width:100%;max-height:100%}
 .deplier{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;color:var(--lien);font-weight:600}
 .pave{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.pave button{min-height:50px;border-radius:16px;background:var(--creux);font-size:25px;font-weight:600;display:grid;place-items:center;transition:background .25s}.pave button:active{background:var(--foret);transition:none}
-@media(max-height:720px){.saisie .defile{gap:8px;padding-top:8px}.jour-frais,.raccourcis label{min-height:44px}.tuile{min-height:56px}.pave button{min-height:44px}.chiffres{font-size:42px}.bandeau{padding-bottom:12px;gap:0}}
+@media(max-height:720px){.tuile{min-height:70px}.choix{min-height:48px}.pave button{min-height:44px}.chiffres{font-size:42px}.bandeau{padding-bottom:12px;gap:0}}
 
 @media(max-height:520px){.saisie[open]{display:block;overflow-y:auto}}
 
