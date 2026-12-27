@@ -107,15 +107,16 @@ export function ouvrirSaisie({ frais, nouveau = !frais, date = aujourdhui(), apr
       .filter((s) => s === f.semaine || !noteDe(s)?.transmiseLe).sort();
     const haut = zone.scrollTop;
     remplir(zone, 
+      h('label', { class: 'date jour-frais' }, icone('calendrier'), h('span', {}, 'Date'),
+        h('b', {}, `${f.date === aujourdhui() ? 'Aujourd’hui, ' : ''}${dateJour(f.date)}`), icone('bas'),
+        h('input', { type: 'date', value: f.date, 'aria-label': 'Date du frais', onchange: (e) => {
+          if (!estDate(e.target.value)) return;
+          f.date = e.target.value;
+          if (!semaineChoisie) f.semaine = semainePourFrais(f.date, etat.notes, aujourdhui());
+          suivre(); dessiner();
+        } })),
       choixCategories(),
       h('div', { class: 'raccourcis' },
-        h('label', { class: 'date' }, icone('calendrier'), h('b', {}, f.date === aujourdhui() ? 'Aujourd’hui' : dateJour(f.date)),
-          h('input', { type: 'date', value: f.date, 'aria-label': 'Date', onchange: (e) => {
-            if (!estDate(e.target.value)) return;
-            f.date = e.target.value;
-            if (!semaineChoisie) f.semaine = semainePourFrais(f.date, etat.notes, aujourdhui());
-            suivre(); dessiner();
-          } })),
         h('label', { class: 'prendre' }, icone('photo'), h('b', {}, f.photos.length ? 'Autre photo' : 'Photo du ticket'), h('input', { type: 'file', accept: 'image/*', 'aria-label': 'Photo du ticket', onchange: choisirPhoto }))),
       f.photos.length > 0 && h('div', { class: 'photos' }, f.photos.map((id) => vignette(id, () => voirPhoto(id)))),
       h('div', { class: 'carte rangs' },

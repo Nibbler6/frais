@@ -138,15 +138,15 @@ dialog.sort{display:flex;position:fixed;inset:0;z-index:9;pointer-events:none;an
 .curseur{display:inline-block;width:3px;height:36px;background:var(--route);margin-left:5px;border-radius:2px;animation:clignote 1.1s steps(2) infinite}@keyframes clignote{50%{opacity:0}}
 .tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tuile{min-height:64px;border-radius:20px;background:var(--creux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:600;line-height:1.1;text-align:center;overflow-wrap:anywhere;transition:transform .15s}.tuile:active{transform:scale(.94)}.tuile[aria-pressed=true]{background:var(--route);color:#fff}
-.raccourcis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.raccourcis label{position:relative;overflow:hidden;min-height:48px;border-radius:24px;background:var(--creux);display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}.raccourcis b{font-weight:600}
+.raccourcis{display:grid}.raccourcis label{position:relative;overflow:hidden;min-height:48px;border-radius:24px;background:var(--creux);display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}.raccourcis b{font-weight:600}
 .raccourcis input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0}.raccourcis:focus-within label:has(:focus-visible){outline:3px solid var(--lien)}
 .saisie .carte{background:var(--creux)}.saisie .carte .rang+.rang::before{border-color:light-dark(#d0d7b4,#4a5446)}
-.date{position:relative;color:var(--lien)}.raccourcis .date{color:inherit}.date input{position:absolute;inset:-12px -14px;width:calc(100% + 28px);opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+.date{position:relative;color:var(--lien)}.jour-frais{display:flex;align-items:center;gap:8px;flex:none;min-height:48px;padding:0 14px;border:2px solid var(--encre);border-radius:18px;overflow:hidden;color:inherit;font-size:16px}.jour-frais span{flex:1;font-weight:600}.jour-frais b{white-space:nowrap}.jour-frais:has(:focus-visible){outline:3px solid var(--lien)}.date input{position:absolute;inset:-12px -14px;width:calc(100% + 28px);opacity:0}.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
 .photos{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.vignette,.vignette img{width:56px;height:56px;border-radius:12px;object-fit:cover;display:block;background:var(--creux)}
 .photo{flex:1;overflow:auto;display:grid;place-items:center;background:#000}.photo img{max-width:100%;max-height:100%}
 .deplier{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;color:var(--lien);font-weight:600}
 .pave{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.pave button{min-height:50px;border-radius:16px;background:var(--creux);font-size:25px;font-weight:600;display:grid;place-items:center;transition:background .25s}.pave button:active{background:var(--foret);transition:none}
-@media(max-height:720px){.pave button{min-height:44px}.chiffres{font-size:42px}.bandeau{padding-bottom:12px;gap:0}}
+@media(max-height:720px){.saisie .defile{gap:8px;padding-top:8px}.jour-frais,.raccourcis label{min-height:44px}.tuile{min-height:56px}.pave button{min-height:44px}.chiffres{font-size:42px}.bandeau{padding-bottom:12px;gap:0}}
 
 @media(max-height:520px){.saisie[open]{display:block;overflow-y:auto}}
 
